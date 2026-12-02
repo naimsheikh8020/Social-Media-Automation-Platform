@@ -6,7 +6,11 @@ import type { Request, Response } from "express";
 import * as authService from "../services/auth.service.js";
 import * as sessionService from "../services/session.service.js";
 import { setRefreshCookie, clearRefreshCookie } from "../utils/cookies.js";
-import { getRefreshCookie, requireUserId, clientMeta } from "../utils/request.js";
+import {
+  getRefreshCookie,
+  requireUserId,
+  clientMeta,
+} from "../utils/request.js";
 import { ok, created } from "../utils/response.js";
 import User from "../models/User.js";
 
@@ -14,12 +18,20 @@ import User from "../models/User.js";
 export const registerUser = async (req: Request, res: Response) => {
   const result = await authService.register(req.body, clientMeta(req));
   setRefreshCookie(res, result.refreshToken);
-  return created(res, { user: result.user, accessToken: result.accessToken }, "Registration successful");
+  return created(
+    res,
+    { user: result.user, accessToken: result.accessToken },
+    "Registration successful",
+  );
 };
 
 // POST /api/auth/login
 export const loginUser = async (req: Request, res: Response) => {
-  const result = await authService.login(req.body.email, req.body.password, clientMeta(req));
+  const result = await authService.login(
+    req.body.email,
+    req.body.password,
+    clientMeta(req),
+  );
   setRefreshCookie(res, result.refreshToken);
   return ok(res, { user: result.user, accessToken: result.accessToken });
 };
@@ -59,5 +71,14 @@ export const getMe = async (req: Request, res: Response) => {
   const userId = requireUserId(req);
   const user = await User.findById(userId).lean();
   if (!user) throw new Error("User not found");
-  return ok(res, { user: { id: user._id, name: user.name, email: user.email } });
+  return ok(res, {
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      subscriptionPlan: user.subscriptionPlan, // 👈 Add this
+      subscriptionStatus: user.subscriptionStatus, // 👈 Add this
+      usage: user.usage, // 👈 Add this (optional, for frontend to show limits)
+    },
+  });
 };
