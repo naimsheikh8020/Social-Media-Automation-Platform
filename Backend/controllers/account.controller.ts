@@ -6,7 +6,7 @@ import User from "../models/User.js";
 import { AppError } from "../utils/AppError.js";
 import { ok } from "../utils/response.js";
 import { addAccountSchema } from "../utils/validators.js";
-
+import { Account } from "../models/Account.js";
 // ─────────────────────────────────────────────────────────────
 // 1. GET /api/accounts
 // List all accounts for the logged-in user
@@ -146,8 +146,8 @@ export const disconnectAccount = async (req: Request, res: Response): Promise<vo
     }
 
     // 3. Mark as disconnected in OUR database
-    await accountService.markAccountDisconnected(account);
-
+    // await accountService.markAccountDisconnected(account);
+    await Account.deleteOne({ _id: account._id });
     res.json({ success: true, message: "Account disconnected successfully" });
     
   } catch (error: any) {

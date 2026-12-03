@@ -1,40 +1,25 @@
-
-
-
+// src/components/AccountList.tsx
 import {
   AlertCircleIcon,
   CheckCircleIcon,
   PlusIcon,
   UnplugIcon,
 } from "lucide-react";
-
 import { PLATFORMS } from "../assets/assets";
-
-interface Account {
-  _id: string;
-  platform: string;
-  handle: string;
-  status: "connected" | "disconnected";
-}
+import type { ConnectedAccount } from "../features/accounts/api";
 
 interface AccountListProps {
-  accounts: Account[];
-  onDisconnect: (accountId: string) => Promise<void>;
+  accounts: ConnectedAccount[];
+  onDisconnect: (accountId: string) => void;   // ✅ void, not Promise<void>
 }
 
 const AccountList = ({ accounts, onDisconnect }: AccountListProps) => {
-  const handleDisconnect = async (accountId: string) => {
+  const handleDisconnect = (accountId: string) => {
     const confirmed = window.confirm(
       "Are you sure you want to disconnect this account?"
     );
-
     if (!confirmed) return;
-
-    try {
-      await onDisconnect(accountId);
-    } catch (error) {
-      console.error("Failed to disconnect account:", error);
-    }
+    onDisconnect(accountId);
   };
 
   if (accounts.length === 0) {
@@ -43,11 +28,7 @@ const AccountList = ({ accounts, onDisconnect }: AccountListProps) => {
         <div className="size-14 bg-slate-50 rounded-2xl flex items-center justify-center mb-4 border border-slate-100">
           <PlusIcon className="size-6 text-slate-400" />
         </div>
-
-        <p className="text-slate-700 text-lg font-medium">
-          No Accounts Connected
-        </p>
-
+        <p className="text-slate-700 text-lg font-medium">No Accounts Connected</p>
         <p className="text-sm text-slate-400 mt-1 max-w-xs text-center">
           Connect your first social platform to start scheduling and automating
           your content.
@@ -59,13 +40,17 @@ const AccountList = ({ accounts, onDisconnect }: AccountListProps) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
       {accounts.map((account) => {
-        const meta = PLATFORMS.find(
-          (p) => p.id === account.platform
-        );
-
+        const meta = PLATFORMS.find((p) => p.id === account.platform);
         if (!meta) return null;
 
-        const isConnected = account.status === "connected";
+        // Normalize the display label across different backend field names
+        const label =
+          account.handle ??
+          account.username ??
+          account.displayName ??
+          "Unnamed account";
+
+        const isConnected = account.status === "connected" || !account.status;
 
         return (
           <div
@@ -81,31 +66,26 @@ const AccountList = ({ accounts, onDisconnect }: AccountListProps) => {
               <div className="flex-1 min-w-0">
                 <h3
                   className="text-sm font-semibold text-slate-800 truncate"
-                  title={account.handle}
+                  title={label}
                 >
-                  {account.handle}
+                  {label}
                 </h3>
-
-                <p className="text-xs text-slate-400 mt-1">
-                  {meta.name}
-                </p>
+                <p className="text-xs text-slate-400 mt-1">{meta.name}</p>
               </div>
 
               <button
                 type="button"
                 onClick={() => handleDisconnect(account._id)}
                 title="Disconnect account"
-                aria-label={`Disconnect ${account.handle}`}
+                aria-label={`Disconnect ${label}`}
                 className="size-9 shrink-0 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
               >
                 <UnplugIcon className="size-4" />
               </button>
             </div>
 
-            {/* Divider */}
             <div className="border-t border-slate-100 my-4" />
 
-            {/* Connection Status */}
             <div className="flex items-center justify-between gap-2">
               <div
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
@@ -119,7 +99,6 @@ const AccountList = ({ accounts, onDisconnect }: AccountListProps) => {
                 ) : (
                   <AlertCircleIcon className="size-3.5" />
                 )}
-
                 {isConnected ? "Connected" : "Disconnected"}
               </div>
 
