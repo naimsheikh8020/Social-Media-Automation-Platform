@@ -18,6 +18,7 @@ import { logger } from "./utils/logger.js";
 // import * as paymentService from "./services/payment.service.js";
 import { paymentRouter } from "./routes/payment.route.js";
 import paymentWebhookRouter from "./routes/paymentWebhook.js";
+import mongoSanitize from "express-mongo-sanitize";
 
 
 const app = express();
@@ -40,6 +41,11 @@ if (origins.length > 0) {
 
 app.use(cookieParser());
 
+app.use(
+  mongoSanitize({
+    replaceWith: "_",
+  })
+);
 app.get("/", (_req, res) => {
   res.status(200).json({
     success: true,
@@ -48,6 +54,7 @@ app.get("/", (_req, res) => {
     data: null,
   });
 });
+
 
 app.use("/api/auth", authRouter);
 app.use("/api/webhooks", webhookRouter);
