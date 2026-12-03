@@ -1,5 +1,5 @@
 // src/features/posts/hooks.ts
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createChat,
   generatePost,
@@ -13,10 +13,11 @@ import type { GeneratePayload } from "./types";
 // ---- Queries ----
 
 // Get all chats (sidebar)
-export const useChats = () =>
+export const useChats = (page: number, limit = 10) =>
   useQuery({
-    queryKey: ["chats"],
-    queryFn: getChats,
+    queryKey: ["chats", page, limit],
+    queryFn: () => getChats(page, limit),
+    placeholderData: (previousData) => previousData,
   });
 
 // Get messages for a specific chat
@@ -58,6 +59,17 @@ export const useGeneratePost = () => {
     },
   });
 };
+
+export const useInfiniteChats = (limit = 10) =>
+  useInfiniteQuery({
+    queryKey: ["chats", "infinite", limit],
+    queryFn: ({ pageParam }) => getChats(pageParam, limit),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) =>
+      lastPage.pagination.hasNextPage
+        ? lastPage.pagination.page + 1
+        : undefined,
+  });
 
 // Delete a generated post
 export const useDeleteGeneration = () => {

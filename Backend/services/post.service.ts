@@ -23,8 +23,40 @@ export const createChat = async (userId: string, firstPrompt: string) => {
   });
 };
 
-export const getUserChats = async (userId: string) => {
-  return await Chat.find({ user: userId }).sort({ updatedAt: -1 });
+// export const getUserChats = async (userId: string) => {
+//   return await Chat.find({ user: userId }).sort({ updatedAt: -1 });
+// };
+
+export const getUserChats = async (
+  userId: string,
+  page: number,
+  limit: number
+) => {
+  const skip = (page - 1) * limit;
+
+  const [chats, total] = await Promise.all([
+    Chat.find({ user: userId })
+      .sort({ updatedAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
+    Chat.countDocuments({ user: userId }),
+  ]);
+
+  const totalPages = Math.ceil(total / limit);
+
+  return {
+    chats,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
+    },
+  };
 };
 
 export const getChatMessages = async (chatId: string, userId: string) => {

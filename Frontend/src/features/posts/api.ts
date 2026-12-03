@@ -24,11 +24,15 @@ export const generatePost = async (payload: GeneratePayload) => {
   return response.data.data.generation;
 };
 
-export const getChats = async () => {
+export const getChats = async (page = 1, limit = 10) => {
   const response = await apiClient.get<ChatHistoryResponse>(
-    "/api/posts/chat"
+    "/api/posts/chat",
+    {
+      params: { page, limit },
+    }
   );
-  return response.data.data.chats;
+
+  return response.data.data;
 };
 
 export const getChatMessages = async (chatId: string) => {

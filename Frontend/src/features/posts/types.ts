@@ -41,12 +41,21 @@ export interface GenerateResponse {
   message?: string;
 }
 
+export interface ChatPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
 export interface ChatHistoryResponse {
   success: boolean;
   status: string;
   data: {
-    count: number;
     chats: Chat[];
+    pagination: ChatPagination;
   };
 }
 

@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ArrowUp,
   Check,
@@ -14,7 +21,7 @@ import {
 } from "lucide-react";
 
 import {
-  useChats,
+  useInfiniteChats,
   useChatMessages,
   useCreateChat,
   useDeleteChat,
@@ -74,7 +81,22 @@ const AIComposer = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const { data: chats = [], isLoading: chatsLoading } = useChats();
+  const {
+    data: chatsData,
+    isLoading: chatsLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteChats();
+
+  const chats = useMemo(
+    () => chatsData?.pages.flatMap((page) => page.chats) ?? [],
+    [chatsData]
+  );
+
+  const loadMoreChats = useCallback(() => {
+    void fetchNextPage();
+  }, [fetchNextPage]);
   const { data: messages = [], isLoading: messagesLoading } =
     useChatMessages(activeChatId);
 
@@ -217,6 +239,9 @@ const AIComposer = () => {
     loading: chatsLoading,
     activeChatId,
     deletingChatId,
+    hasMore: !!hasNextPage,
+    loadingMore: isFetchingNextPage,
+    onLoadMore: loadMoreChats,
     onSelect: handleSelectChat,
     onNew: handleNewChat,
     onDelete: (id: string) => setConfirmTarget({ kind: "chat", id }),
@@ -490,6 +515,9 @@ const Sidebar = ({
   onNew,
   onDelete,
   deletingChatId,
+  hasMore,
+  loadingMore,
+  onLoadMore,
   onClose,
 }: {
   chats: Chat[];
@@ -499,8 +527,31 @@ const Sidebar = ({
   onNew: () => void;
   onDelete: (chatId: string) => void;
   deletingChatId: string | null;
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
   onClose?: () => void;
-}) => (
+}) => {
+  const navRef = useRef<HTMLElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  // Load the next page when the bottom of the list scrolls into view
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore || loadingMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) onLoadMore();
+      },
+      { root: navRef.current, rootMargin: "120px" }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, loadingMore, onLoadMore, chats.length]);
+
+  return (
   <>
     <div className="flex items-center justify-between gap-2 p-4 pb-3">
       <div className="flex items-center gap-2.5">
@@ -534,7 +585,7 @@ const Sidebar = ({
       History
     </div>
 
-    <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3">
+    <nav ref={navRef} className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3">
       {loading ? (
         <div className="space-y-2 px-2 pt-1">
           {[0, 1, 2, 3].map((i) => (
@@ -595,9 +646,18 @@ const Sidebar = ({
           );
         })
       )}
+
+      {hasMore && (
+        <div ref={sentinelRef} className="flex h-10 items-center justify-center">
+          {loadingMore && (
+            <Loader2 size={16} className="animate-spin text-slate-400" />
+          )}
+        </div>
+      )}
     </nav>
   </>
-);
+  );
+};
 
 /* Empty state */
 

@@ -28,17 +28,25 @@ export const startChat = async (req: Request, res: Response): Promise<void> => {
 // 2. Get All Chats (Sidebar History)
 // GET /api/posts/chat
 // ─────────────────────────────────────────────────────────────
-export const getChats = async (req: Request, res: Response): Promise<void> => {
-  try {
-    const userId = req.auth?.userId;
-    if (!userId) throw new AppError("Not authenticated", 401, "NO_TOKEN");
+export const getChats = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  const userId = req.auth?.userId;
 
-    const chats = await postService.getUserChats(userId);
-    ok(res, { count: chats.length, chats });
-  } catch (error: any) {
-    if (error instanceof AppError) throw error;
-    throw new AppError("Failed to fetch chats", 500, "FETCH_CHATS_ERROR");
+  if (!userId) {
+    throw new AppError("Not authenticated", 401, "NO_TOKEN");
   }
+
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(
+    50,
+    Math.max(1, Number(req.query.limit) || 10)
+  );
+
+  const result = await postService.getUserChats(userId, page, limit);
+
+  ok(res, result, "Chats retrieved successfully");
 };
 
 // ─────────────────────────────────────────────────────────────
