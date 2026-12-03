@@ -3,6 +3,16 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import axios from "axios";
 import { AppError } from "../utils/AppError.js";
 
+interface CloudflareImageResponse {
+  success: boolean;
+  result?: {
+    image?: string;
+  };
+  errors?: Array<{
+    message?: string;
+  }>;
+}
+
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 // ─────────────────────────────────────────────────────────────
@@ -122,19 +132,115 @@ const callGemini = async (modelName: string, prompt: string, tone: string, conte
 // ─────────────────────────────────────────────────────────────
 // 2. Generate Image (100% FREE Pollinations AI)
 // ─────────────────────────────────────────────────────────────
-export const generateImage = async (prompt: string): Promise<string> => {
+// export const generateImage = async (prompt: string): Promise<string> => {
+//   try {
+//     // 1. URL-encode the prompt so it can be safely used in a URL
+//     const encodedPrompt = encodeURIComponent(prompt);
+    
+//     // 2. Build the Pollinations URL
+//     // width/height set to 1024 for high quality
+//     // nologo=true removes the Pollinations watermark
+//     const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1024&height=1024&nologo=true`;
+    
+//     // 3. Return the URL instantly (no polling or waiting required)
+//     return imageUrl;
+//   } catch (error: any) {
+//     throw new AppError(`Image Generation Error: ${error.message}`, 500, "AI_IMAGE_ERROR");
+//   }
+// };
+
+export const generateImage = async (
+  prompt: string
+): Promise<string> => {
   try {
-    // 1. URL-encode the prompt so it can be safely used in a URL
-    const encodedPrompt = encodeURIComponent(prompt);
-    
-    // 2. Build the Pollinations URL
-    // width/height set to 1024 for high quality
-    // nologo=true removes the Pollinations watermark
-    const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1024&height=1024&nologo=true`;
-    
-    // 3. Return the URL instantly (no polling or waiting required)
-    return imageUrl;
-  } catch (error: any) {
-    throw new AppError(`Image Generation Error: ${error.message}`, 500, "AI_IMAGE_ERROR");
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+
+    // Validate credentials
+    if (!accountId || !apiToken) {
+      throw new AppError(
+        "Cloudflare credentials are missing",
+        500,
+        "CLOUDFLARE_CONFIG_ERROR"
+      );
+    }
+
+    // Validate prompt
+    if (!prompt?.trim()) {
+      throw new AppError(
+        "Image prompt is required",
+        400,
+        "INVALID_IMAGE_PROMPT"
+      );
+    }
+
+    const endpoint =
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`;
+
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        prompt: prompt.trim(),
+        steps: 4,
+      }),
+    });
+
+    // Handle API errors
+    if (!response.ok) {
+      const errorText = await response.text();
+
+      console.error("Cloudflare API Error:", errorText);
+
+      throw new AppError(
+        "Cloudflare image generation failed",
+        response.status,
+        "AI_IMAGE_ERROR"
+      );
+    }
+
+    // Parse Cloudflare response
+    const data =
+      (await response.json()) as CloudflareImageResponse;
+
+    const image = data.result?.image;
+
+    if (!data.success || !image) {
+      console.error(
+        "Cloudflare returned no image:",
+        data.errors
+      );
+
+      throw new AppError(
+        data.errors?.[0]?.message ||
+          "Cloudflare did not return an image",
+        500,
+        "AI_IMAGE_ERROR"
+      );
+    }
+
+    // Return Base64 image data URL
+    return `data:image/png;base64,${image}`;
+
+  } catch (error: unknown) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Unknown image generation error";
+
+    console.error("Image Generation Error:", message);
+
+    throw new AppError(
+      `Image Generation Error: ${message}`,
+      500,
+      "AI_IMAGE_ERROR"
+    );
   }
 };

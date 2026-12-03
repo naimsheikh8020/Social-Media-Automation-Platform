@@ -28,3 +28,7 @@ postRouter.post("/schedule", validate(schedulePostSchema), postController.schedu
 
 // Get Posts (Now protected too)
 postRouter.get("/", postController.getPosts); 
+
+// Delete Generated Post
+postRouter.delete("/generations/:generationId", postController.deleteGeneration);
+postRouter.delete("/chat/:chatId", postController.deleteChat);

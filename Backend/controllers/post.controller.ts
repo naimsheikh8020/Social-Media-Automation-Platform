@@ -185,3 +185,50 @@ export const schedulePost = async (req: Request, res: Response): Promise<void> =
     throw new AppError("Failed to schedule post", 500, "SCHEDULE_ERROR");
   }
 };
+
+
+// ─────────────────────────────────────────────────────────────
+// 8. Delete Generated Post
+// DELETE /api/posts/generations/:generationId
+// ─────────────────────────────────────────────────────────────
+
+export const deleteGeneration = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  const userId = req.auth?.userId;
+
+  if (!userId) {
+    throw new AppError("Not authenticated", 401, "NO_TOKEN");
+  }
+
+  const generationId = req.params.generationId as string;
+
+  const generation = await postService.deleteGeneration(
+    generationId,
+    userId
+  );
+
+  ok(
+    res,
+    { generation },
+    "Generated post deleted successfully"
+  );
+};
+
+export const deleteChat = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  const userId = req.auth?.userId;
+
+  if (!userId) {
+    throw new AppError("Not authenticated", 401, "NO_TOKEN");
+  }
+
+  const chatId = req.params.chatId as string;
+
+  const chat = await postService.deleteChat(chatId, userId);
+
+  ok(res, { chat }, "Chat and its messages deleted successfully");
+};

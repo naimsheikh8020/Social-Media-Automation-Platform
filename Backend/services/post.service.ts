@@ -224,3 +224,63 @@ export const schedulePost = async (
     throw new AppError("Failed to schedule post", 500, "SCHEDULE_ERROR");
   }
 };
+
+// ─────────────────────────────────────────────────────────────
+// 6. Delete Generated Post
+// ─────────────────────────────────────────────────────────────
+
+export const deleteGeneration = async (
+  generationId: string,
+  userId: string
+) => {
+  const generation = await Generation.findOneAndDelete({
+    _id: generationId,
+    user: userId,
+  });
+
+  if (!generation) {
+    throw new AppError(
+      "Generated post not found or you don't have permission",
+      404,
+      "GENERATION_NOT_FOUND"
+    );
+  }
+
+  // Update chat activity
+  await Chat.findByIdAndUpdate(generation.chat, {
+    updatedAt: new Date(),
+  });
+
+  return generation;
+};
+
+
+export const deleteChat = async (chatId: string, userId: string) => {
+  // Verify that the chat belongs to the authenticated user
+  const chat = await Chat.findOne({
+    _id: chatId,
+    user: userId,
+  });
+
+  if (!chat) {
+    throw new AppError(
+      "Chat not found or you don't have permission",
+      404,
+      "CHAT_NOT_FOUND"
+    );
+  }
+
+  // Delete all generated messages in this chat
+  await Generation.deleteMany({
+    chat: chat._id,
+    user: userId,
+  });
+
+  // Delete the chat itself
+  await Chat.deleteOne({
+    _id: chat._id,
+    user: userId,
+  });
+
+  return chat;
+};
