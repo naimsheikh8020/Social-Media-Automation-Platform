@@ -18,9 +18,7 @@ import { logger } from "./utils/logger.js";
 // import * as paymentService from "./services/payment.service.js";
 import { paymentRouter } from "./routes/payment.route.js";
 import paymentWebhookRouter from "./routes/paymentWebhook.js";
-import mongoSanitize from "express-mongo-sanitize";
-
-
+import mongoSanitize from "@exortek/express-mongo-sanitize";
 const app = express();
 
 app.set("trust proxy", 1);
@@ -40,12 +38,8 @@ if (origins.length > 0) {
 }
 
 app.use(cookieParser());
+app.use(mongoSanitize());
 
-app.use(
-  mongoSanitize({
-    replaceWith: "_",
-  })
-);
 app.get("/", (_req, res) => {
   res.status(200).json({
     success: true,

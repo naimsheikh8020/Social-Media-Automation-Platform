@@ -13,6 +13,7 @@
   "keywords": [],
   "type": "module",
   "dependencies": {
+    "@exortek/express-mongo-sanitize": "^4.0.0",
     "@google/generative-ai": "^0.24.1",
     "@zernio/node": "^0.2.1663",
     "axios": "^1.21.1",
@@ -21,7 +22,6 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "express-mongo-sanitize": "^2.2.0",
     "express-rate-limit": "^8.7.4",
     "helmet": "^8.3.0",
     "ioredis": "^6.0.0",
